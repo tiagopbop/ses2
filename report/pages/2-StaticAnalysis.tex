@@ -87,11 +87,11 @@ The loop condition \lstinline[language=C]{while (pointer <= end_of_table)} was c
 
 \subsubsection*{Double free in \texttt{pwm\_alloc} (\texttt{core.c:54})}
 
-When \texttt{strdup} fails, the original code called \texttt{free(pwm)} twice. The second call was removed. Freeing the same pointer twice corrupts the allocator's internal metadata and is exploitable via heap manipulation.
+When \texttt{strdup} fails, the original code called \texttt{free(pwm)} twice. The second call was removed. Freeing the same pointer twice corrupts the allocator's internal metadata and is exploitable via heap manipulation. AddressSanitizer reports a double-free error on this path (see Figure~\ref{fig:asan_df}).
 
 \subsubsection*{Memory leak in \texttt{pwm\_free} (\texttt{core.c:71})}
 
-\texttt{pwm->file} is allocated with \texttt{strdup} in \texttt{pwm\_alloc} but was never freed. Added \texttt{free(pwm->file)} at \texttt{core.c:71} before \texttt{free(pwm)}. AddressSanitizer reported this leak on every normal session exit.
+\texttt{pwm->file} is allocated with \texttt{strdup} in \texttt{pwm\_alloc} but was never freed. Added \texttt{free(pwm->file)} at \texttt{core.c:71} before \texttt{free(pwm)}. LeakSanitizer reported this leak on every normal session exit (see Figure~\ref{fig:asan_leak}).
 
 \subsubsection*{Use-after-free in \texttt{pwm\_delete} (\texttt{core.c:265})}
 
@@ -113,4 +113,25 @@ free(tmp);
 \end{minipage}
 
 \vspace{0.3em}
-\noindent After \texttt{free(node->next)}, the memory is returned to the allocator and may be immediately reused. Reading \texttt{node->next->next} from freed memory is undefined behaviour; AddressSanitizer reports it as heap-use-after-free. An attacker controlling the allocator could manipulate the \texttt{next} pointer to corrupt the linked list.
+\noindent After \texttt{free(node->next)}, the memory is returned to the allocator and may be immediately reused. Reading \texttt{node->next->next} from freed memory is undefined behaviour; AddressSanitizer reports a heap-use-after-free (see Figure~\ref{fig:asan_uaf}). An attacker controlling the allocator could manipulate the \texttt{next} pointer to redirect list traversal to attacker-controlled memory.
+
+\begin{figure}[H]
+  \centering
+  \fbox{\rule{0pt}{3.5cm}\rule{0.85\textwidth}{0pt}}
+  \caption{AddressSanitizer: double-free in \texttt{pwm\_alloc} (buggy build)}
+  \label{fig:asan_df}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \fbox{\rule{0pt}{3.5cm}\rule{0.85\textwidth}{0pt}}
+  \caption{AddressSanitizer: heap-use-after-free in \texttt{pwm\_delete} (buggy build)}
+  \label{fig:asan_uaf}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \fbox{\rule{0pt}{3.5cm}\rule{0.85\textwidth}{0pt}}
+  \caption{LeakSanitizer: \texttt{pwm->file} memory leak in \texttt{pwm\_free} (buggy build)}
+  \label{fig:asan_leak}
+\end{figure}

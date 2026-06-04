@@ -6,17 +6,37 @@
 \@writefile{toc}{\contentsline {subsection}{\numberline {1.1}Bugs in \texttt  {pwm\_is\_valid\_user}}{2}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {1.2}Bugs in \texttt  {pwm\_is\_valid\_password}}{2}{}\protected@file@percent }
 \@writefile{toc}{\contentsline {subsection}{\numberline {1.3}Tests Added for 100\% Branch Coverage}{2}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {2}Static Analysis Issues}{2}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {3}Fuzzing}{3}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Vulnerability 1: Null pointer dereference in \texttt  {list\_command}}{4}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Vulnerability 2: Memory leak in \texttt  {pwm\_open} on password mismatch}{4}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {4}Design Vulnerabilities}{4}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Admin position not verified on open}{4}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Username not included in password hash}{5}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}No file integrity protection}{5}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {section}{\numberline {5}Stack Smashing}{5}{}\protected@file@percent }
-\newlabel{sec:stacksmash}{{5}{5}{}{}{}}
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Vulnerability 1: Buffer overflow via \texttt  {gets}}{5}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Vulnerability 2: Format string information leak}{6}{}\protected@file@percent }
-\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Protection mechanisms}{6}{}\protected@file@percent }
-\gdef \@abspage@last{7}
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Google Test output: all 30 tests passing with 100\% line and branch coverage}}{3}{}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:test_output}{{1}{3}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {2}Static Analysis Issues}{4}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces AddressSanitizer: double-free in \texttt  {pwm\_alloc} (buggy build)}}{5}{}\protected@file@percent }
+\newlabel{fig:asan_df}{{2}{5}{}{}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces AddressSanitizer: heap-use-after-free in \texttt  {pwm\_delete} (buggy build)}}{5}{}\protected@file@percent }
+\newlabel{fig:asan_uaf}{{3}{5}{}{}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {4}{\ignorespaces LeakSanitizer: \texttt  {pwm->file} memory leak in \texttt  {pwm\_free} (buggy build)}}{5}{}\protected@file@percent }
+\newlabel{fig:asan_leak}{{4}{5}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Fuzzing}{6}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {5}{\ignorespaces \texttt  {fuzzpwm.sh} run showing crash detection on the buggy build (before fixes)}}{6}{}\protected@file@percent }
+\newlabel{fig:fuzzer_run}{{5}{6}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Vulnerability 1: Null pointer dereference in \texttt  {list\_command}}{6}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Vulnerability 2: Memory leak in \texttt  {pwm\_open} on password mismatch}{7}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {4}Design Vulnerabilities}{8}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.1}Admin position not verified on open}{8}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.2}Username not included in password hash}{8}{}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {4.3}No file integrity protection}{8}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {6}{\ignorespaces Terminal showing MAC mismatch error after manually editing \texttt  {passfile.txt}}}{9}{}\protected@file@percent }
+\newlabel{fig:mac_tamper}{{6}{9}{}{}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {5}Stack Smashing}{10}{}\protected@file@percent }
+\newlabel{sec:stacksmash}{{5}{10}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Vulnerability 1: Buffer overflow via \texttt  {gets}}{10}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {7}{\ignorespaces Terminal showing the \texttt  {pwm} stack-smashing exploit spawning a shell and executing \texttt  {id} and \texttt  {whoami}}}{11}{}\protected@file@percent }
+\newlabel{fig:exploit_pwm}{{7}{11}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.2}Warm-up: \texttt  {hello}}{11}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {8}{\ignorespaces Terminal showing the \texttt  {hello} warm-up exploit with \texttt  {fp\_offset = 128}}}{11}{}\protected@file@percent }
+\newlabel{fig:exploit_hello}{{8}{11}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.3}Vulnerability 2: Format string information leak}{11}{}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {9}{\ignorespaces Format string leak: passing \texttt  {\%p.\%p.\%p.\%p.\%p} as a command argument leaks stack pointers}}{12}{}\protected@file@percent }
+\newlabel{fig:format_string_leak}{{9}{12}{}{}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.4}Protection mechanisms}{12}{}\protected@file@percent }
+\gdef \@abspage@last{13}

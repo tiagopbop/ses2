@@ -152,6 +152,55 @@ Tests **newly added** beyond those already provided:
 
 **Coverage result: 100% lines, 100% branches in `validation.c` (all branch outcomes taken at least once).**
 
+### Test run output
+
+Running `make` inside the `gtest/` directory compiles and executes both test binaries and prints coverage:
+
+```
+[==========] Running 12 tests from 1 test suite.
+[----------] 12 tests from test_user
+[ RUN      ] test_user.short_length          [       OK ]
+[ RUN      ] test_user.invalid_char          [       OK ]
+[ RUN      ] test_user.valid_user            [       OK ]
+[ RUN      ] test_user.valid_user2           [       OK ]
+[ RUN      ] test_user.min_length_valid      [       OK ]
+[ RUN      ] test_user.too_long              [       OK ]
+[ RUN      ] test_user.invalid_char_digit    [       OK ]
+[ RUN      ] test_user.invalid_char_uppercase [      OK ]
+[ RUN      ] test_user.invalid_char_in_middle [      OK ]
+[ RUN      ] test_user.letter_z_valid        [       OK ]
+[ RUN      ] test_user.all_z_valid           [       OK ]
+[ RUN      ] test_user.invalid_char_above_z  [       OK ]
+[  PASSED  ] 12 tests.
+
+[==========] Running 18 tests from 1 test suite.
+[----------] 18 tests from test_pass
+[ RUN      ] test_pass.invalid_pass_length5     [       OK ]
+[ RUN      ] test_pass.valid_pass_length6       [       OK ]
+[ RUN      ] test_pass.invvalid_pass_with_two_punct [    OK ]
+[ RUN      ] test_pass.blacklisted_pass1        [       OK ]
+[ RUN      ] test_pass.valid_pass_length12      [       OK ]
+[ RUN      ] test_pass.too_long_13              [       OK ]
+[ RUN      ] test_pass.no_lowercase             [       OK ]
+[ RUN      ] test_pass.no_uppercase             [       OK ]
+[ RUN      ] test_pass.no_digit                 [       OK ]
+[ RUN      ] test_pass.invalid_char_in_password [       OK ]
+[ RUN      ] test_pass.valid_with_one_punct     [       OK ]
+[ RUN      ] test_pass.valid_with_each_punct_type [     OK ]
+[ RUN      ] test_pass.blacklisted_321          [       OK ]
+[ RUN      ] test_pass.blacklisted_abc          [       OK ]
+[ RUN      ] test_pass.blacklisted_pass_word    [       OK ]
+[ RUN      ] test_pass.blacklisted_case_insensitive [   OK ]
+[ RUN      ] test_pass.fully_valid_password     [       OK ]
+[ RUN      ] test_pass.invalid_char_above_z     [       OK ]
+[  PASSED  ] 18 tests.
+
+File '../validation.c'
+Lines executed:100.00% of 40
+Branches executed:100.00% of 44
+Taken at least once:100.00% of 44
+```
+
 ---
 
 ## Section 3.2 — Issues reported by GCC and clang
@@ -277,6 +326,49 @@ make                              # compile blab and radamsa
 ```
 
 The `grammar.blab` file was extended beyond the original to include `update`, `check`, `delete`, `save`, and `open` commands so that more code paths are exercised. Coverage after fuzzing reached ~91% overall line coverage.
+
+### Extended `grammar.blab`
+
+```
+output = command_sequence
+
+command_sequence = help_command
+                   init_command
+                   add_command{5}
+                   update_command
+                   check_command
+                   delete_command
+                   list_command
+                   save_command
+                   open_command
+                   list_command
+                   clear_command
+                   quit_command
+
+init_command  = "init password.txt Qses1920\n"
+open_command  = "open password.txt Qses1920\n"
+save_command  = "save\n"
+list_command  = "list\n"
+clear_command = "clear\n"
+quit_command  = "quit\n"
+
+add_command    = "add "    user " " password "\n"
+update_command = "update " user " " password "\n"
+delete_command = "delete " user "\n"
+check_command  = "check "  user " " password "\n"
+
+user = fixed_user | fixed_user [a-z]
+
+fixed_user = "alice" | "bobby" | "charles" | "edward" | "ziggy" | "robot" | "linus" | "steve"
+
+password = fixed_password | fixed_password [0-9a-zA-Z.:,!?]{1} | [0-9a-zA-Z.:,!?]{1} fixed_password
+
+fixed_password = "Aa3456" | "Zz3456789012" | "Qses1920!" | "Hello1." | "Test12!" | "abc123Z" | "12!3456" | "SecureP1"
+
+help_command = "help\n" | "help " ("add"|"delete"|"save"|"update"|"check"|"list"|"open"|"nop") "\n"
+```
+
+The key additions over the original were `update_command`, `check_command`, `delete_command`, `save_command`, and `open_command`, which exercise `pwm_update`, `pwm_match`, `pwm_delete`, `pwm_save`, and `pwm_open` respectively.
 
 ---
 

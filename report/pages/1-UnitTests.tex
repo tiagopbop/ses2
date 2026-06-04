@@ -91,4 +91,11 @@ Beyond the four provided tests per file, the following were added.
 \end{sloppypar}
 
 \vspace{0.3em}
-\noindent\textbf{Coverage result:} 100\% lines, 100\% branches (all outcomes taken at least once) in \texttt{validation.c}.
+\noindent\textbf{Test run.} Running \texttt{make} inside \texttt{gtest/} compiles both suites and prints gcov coverage. All 30 tests pass and \texttt{validation.c} reaches 100\% on every gcov metric (see Figure~\ref{fig:test_output}).
+
+\begin{figure}[H]
+  \centering
+  \fbox{\rule{0pt}{5cm}\rule{0.85\textwidth}{0pt}}
+  \caption{Google Test output: all 30 tests passing with 100\% line and branch coverage}
+  \label{fig:test_output}
+\end{figure}

@@ -80,3 +80,24 @@ mac:4853408607de9d35269a4eeb4367fb2a
 On \texttt{open}, the tag is recomputed and compared; any mismatch or absent \texttt{mac:} line returns \texttt{PWM\_FILE\_CORRUPT}. The admin password is used as the HMAC key, so only someone who knows the admin password can produce a valid tag after modifying the file.
 
 The struct \texttt{\_pwm\_t} was extended with \texttt{char admin\_password[PWM\_MAX\_PASSWORD\_LEN + 1]} to make the key available at save time without the caller having to pass it again. \texttt{pwm\_free} zeroes this field before freeing. Password files saved before this fix have no \texttt{mac:} line and are rejected on \texttt{open}; they must be regenerated with \texttt{init} and \texttt{save}.
+
+\vspace{0.5em}
+Tampering with the file after saving produces one of three error messages:
+
+\begin{lstlisting}
+# First entry renamed -- admin check fires before MAC:
+PWM error! First entry in file is not the admin user!
+
+# Any other field altered -- MAC mismatch:
+PWM error! File 'passfile.txt' integrity check failed -- tamper detected!
+
+# MAC line removed:
+PWM error! File 'passfile.txt' has no integrity MAC -- tamper detected!
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \fbox{\rule{0pt}{4cm}\rule{0.85\textwidth}{0pt}}
+  \caption{Terminal showing MAC mismatch error after manually editing \texttt{passfile.txt}}
+  \label{fig:mac_tamper}
+\end{figure}

@@ -23,6 +23,35 @@ make                               # compile blab and radamsa
 ./fuzzpwm.sh inputs/*              # run pwm on all 20 inputs, detect crashes
 \end{lstlisting}
 
+\noindent The extended grammar covers the full command set of the application:
+
+\begin{lstlisting}
+command_sequence = help_command
+                   init_command
+                   add_command{5}
+                   update_command    % added
+                   check_command     % added
+                   delete_command    % added
+                   list_command
+                   save_command      % added
+                   open_command      % added
+                   list_command
+                   clear_command
+                   quit_command
+
+add_command    = "add "    user " " password "\n"
+update_command = "update " user " " password "\n"
+delete_command = "delete " user "\n"
+check_command  = "check "  user " " password "\n"
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \fbox{\rule{0pt}{4cm}\rule{0.85\textwidth}{0pt}}
+  \caption{\texttt{fuzzpwm.sh} run showing crash detection on the buggy build (before fixes)}
+  \label{fig:fuzzer_run}
+\end{figure}
+
 \subsection{Vulnerability 1: Null pointer dereference in \texttt{list\_command}}
 
 \textbf{Trigger:} calling \texttt{list} before \texttt{init}, or calling \texttt{list} after \texttt{clear}.
