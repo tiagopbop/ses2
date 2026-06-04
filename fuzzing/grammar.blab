@@ -2,32 +2,37 @@
 output = command_sequence
 
 command_sequence = help_command
-                   init_command 
+                   init_command
                    add_command{5}
-                   list_command 
-                   clear_command 
+                   update_command
+                   check_command
+                   delete_command
+                   list_command
+                   save_command
+                   open_command
+                   list_command
+                   clear_command
                    quit_command
 
-init_command = "init password.txt Qses1920\n" 
-open_command = "open password.txt Qses1920\n"
+init_command  = "init password.txt Qses1920\n"
+open_command  = "open password.txt Qses1920\n"
+save_command  = "save\n"
+list_command  = "list\n"
+clear_command = "clear\n"
+quit_command  = "quit\n"
 
-add_command = "add "  user  " " password "\n"
+add_command    = "add "    user " " password "\n"
+update_command = "update " user " " password "\n"
+delete_command = "delete " user "\n"
+check_command  = "check "  user " " password "\n"
 
 user = fixed_user | fixed_user [a-z]
 
-fixed_user = "admin" | "alice" | "bobby" | "charles" | "edward" | "ziggy" | "robot"
+fixed_user = "alice" | "bobby" | "charles" | "edward" | "ziggy" | "robot" | "linus" | "steve"
 
-password = fixed_password | fixed_password [0-9a-zA-Z.:,!?]{1} | [0-9a-zA-Z.:,!?]{1} fixed_password 
+password = fixed_password | fixed_password [0-9a-zA-Z.:,!?]{1} | [0-9a-zA-Z.:,!?]{1} fixed_password
 
-fixed_password = "Aa3456" | "Zz3456789012" | "aa3456" | "ZZ3456789012" | "Abcdef" | "abcdef." | "123456789012" | "12!3456" | "qses"
+fixed_password = "Aa3456" | "Zz3456789012" | "Qses1920!" | "Hello1." | "Test12!" | "abc123Z" | "12!3456" | "SecureP1"
 
-list_command = "list\n"
-
-save_command = "save\n"
-
-clear_command = "clear\n"
-
-quit_command = "quit\n"
-
-help_command = "help\n" | "help " ("add"|"delete"|"save"|"list"|"nop") "\n"
+help_command = "help\n" | "help " ("add"|"delete"|"save"|"update"|"check"|"list"|"open"|"nop") "\n"
 

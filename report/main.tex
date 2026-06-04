@@ -1,0 +1,73 @@
+
+\documentclass[10pt]{article}
+\usepackage[english]{babel}
+\usepackage{url}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{needspace}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage[a4paper, margin=2cm]{geometry}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  columns=fullflexible
+}
+
+\graphicspath{ {./figures/} }
+
+\begin{document}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{SES}
+\fancyhead[R]{MSI 2025/26}
+\fancyfoot[C]{\thepage}
+
+\begin{titlepage}
+  \begin{center}
+    \vspace*{1cm}
+
+    {\fontsize{20.74}{16}\selectfont \textbf{Security in Software Engineering}}
+
+    \vspace{0.5cm}
+    Project 2
+
+    \vspace{1.5cm}
+
+    \textbf{up202207890 - Tiago Pinheiro}\\
+
+    \vfill
+    \includegraphics[width=0.6\textwidth]{UPORTO_fundotransparente}
+    \vfill
+
+    Masters in Information Security
+
+    \vspace{0.8cm}
+
+    \vspace{0.4cm}
+    2025/2026
+
+  \end{center}
+\end{titlepage}
+
+\thispagestyle{empty}
+\clearpage
+
+\thispagestyle{empty}
+\tableofcontents
+\thispagestyle{empty}
+
+\clearpage
+
+\input{pages/1-UnitTests}
+\input{pages/2-StaticAnalysis}
+\input{pages/3-Fuzzing}
+\input{pages/4-DesignVulnerabilities}
+\input{pages/5-StackSmashing}
+
+\end{document}

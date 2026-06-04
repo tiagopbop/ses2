@@ -1,0 +1,116 @@
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  columns=fullflexible,
+  frame=single,
+  xleftmargin=0.5em,
+  xrightmargin=0.5em,
+  aboveskip=4pt,
+  belowskip=4pt,
+  keepspaces=true,
+  showstringspaces=false
+}
+
+\section{Static Analysis Issues}
+
+GCC and the clang static analyser reported the following issues in \texttt{commands.c} and \texttt{core.c}. Each was reproduced with AddressSanitizer before fixing.
+
+\subsubsection*{Format string vulnerability (\texttt{commands.c:71})}
+
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Buggy:}
+\begin{lstlisting}[language=C]
+printf(command_args[j]);
+\end{lstlisting}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Fixed:}
+\begin{lstlisting}[language=C]
+printf("%s", command_args[j]);
+\end{lstlisting}
+\end{minipage}
+
+\vspace{0.3em}
+\noindent Passing user-controlled input as a format string lets an attacker read stack memory with \texttt{\%s}/\texttt{\%x} or write to arbitrary addresses with \texttt{\%n}. Feeding \texttt{\%s\%s\%s\%s\%s\%s\%s\%s} causes \texttt{printf} to dereference stack values as pointers, producing a segfault or AddressSanitizer crash.
+
+\subsubsection*{Out-of-bounds array access (\texttt{commands.c:75})}
+
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Buggy:}
+\begin{lstlisting}[language=C]
+r = AVAILABLE_COMMANDS[i]
+    .command_func(pwm, n, args);
+if (i == N_AVAILABLE_COMMANDS)
+    /* error */
+\end{lstlisting}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Fixed:}
+\begin{lstlisting}[language=C]
+if (i == N_AVAILABLE_COMMANDS) {
+    /* error */
+} else {
+    r = AVAILABLE_COMMANDS[i]
+        .command_func(pwm, n, args);
+}
+\end{lstlisting}
+\end{minipage}
+
+\vspace{0.3em}
+\noindent When an unrecognised command is entered, the loop exits with \texttt{i\,==\,N\_AVAILABLE\_COMMANDS}. The buggy code then accesses \texttt{AVAILABLE\_COMMANDS[i]}, one past the array end. AddressSanitizer reports a global-buffer-overflow; the resulting garbage function pointer is then called, which can redirect execution.
+
+\subsubsection*{\texttt{gets} buffer overflow (\texttt{commands.c:260})}
+
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Buggy:}
+\begin{lstlisting}[language=C]
+if (gets(line) == NULL)
+\end{lstlisting}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Fixed:}
+\begin{lstlisting}[language=C]
+if (fgets(line, sizeof(line),
+          stdin) == NULL)
+\end{lstlisting}
+\end{minipage}
+
+\vspace{0.3em}
+\noindent \texttt{gets} reads without a length bound. More than 255 bytes overwrites the return address and enables a stack-smashing attack (see Section~\ref{sec:stacksmash}). \texttt{fgets} enforces the buffer size; \texttt{pwm\_split\_line} already handles the trailing newline that \texttt{fgets} preserves.
+
+\subsubsection*{Off-by-one in \texttt{help\_command} (\texttt{commands.c:230})}
+
+The loop condition \lstinline[language=C]{while (pointer <= end_of_table)} was changed to \lstinline[language=C]{while (pointer < end_of_table)}. \texttt{end\_of\_table} points one past the last valid element; using \texttt{<=} causes the loop to dereference memory beyond the array.
+
+\subsubsection*{Double free in \texttt{pwm\_alloc} (\texttt{core.c:54})}
+
+When \texttt{strdup} fails, the original code called \texttt{free(pwm)} twice. The second call was removed. Freeing the same pointer twice corrupts the allocator's internal metadata and is exploitable via heap manipulation.
+
+\subsubsection*{Memory leak in \texttt{pwm\_free} (\texttt{core.c:71})}
+
+\texttt{pwm->file} is allocated with \texttt{strdup} in \texttt{pwm\_alloc} but was never freed. Added \texttt{free(pwm->file)} at \texttt{core.c:71} before \texttt{free(pwm)}. AddressSanitizer reported this leak on every normal session exit.
+
+\subsubsection*{Use-after-free in \texttt{pwm\_delete} (\texttt{core.c:265})}
+
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Buggy:}
+\begin{lstlisting}[language=C]
+free(node->next);
+node->next = node->next->next;
+\end{lstlisting}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Fixed:}
+\begin{lstlisting}[language=C]
+pwm_node_t* tmp = node->next;
+node->next = tmp->next;
+free(tmp);
+\end{lstlisting}
+\end{minipage}
+
+\vspace{0.3em}
+\noindent After \texttt{free(node->next)}, the memory is returned to the allocator and may be immediately reused. Reading \texttt{node->next->next} from freed memory is undefined behaviour; AddressSanitizer reports it as heap-use-after-free. An attacker controlling the allocator could manipulate the \texttt{next} pointer to corrupt the linked list.

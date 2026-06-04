@@ -44,6 +44,9 @@ typedef unsigned char hash_t[16];
 // Admin user name
 #define PWM_ADMIN_USER "admin"
 
+// max file size for MAC computation
+#define PWM_MAX_FILE_CONTENT 65536
+
 // Data structures for internal representation
 typedef struct _pwm_node_t {
   char user[PWM_MAX_USER_ID_LEN + 1];
@@ -55,6 +58,7 @@ typedef struct _pwm_node_t {
 struct _pwm_t {
    char* file;
    pwm_node_t* entries;
+   char admin_password[PWM_MAX_PASSWORD_LEN + 1];
 };
 typedef struct _pwm_t* PWM;
 
@@ -85,7 +89,8 @@ void pwm_interactive_session(void);
 
 // UTILITY FUNCTIONS
 pwm_res_t pwm_generate_salt(salt_t salt);
-pwm_res_t pwm_hash_password(salt_t salt, char* password, hash_t hash);
+pwm_res_t pwm_hash_password(salt_t salt, char* user, char* password, hash_t hash);
+void pwm_hmac_md5(const char* key, const unsigned char* data, size_t data_len, hash_t out);
 int pwm_decode_hex_string(char* str, unsigned char* data, int expected_length);
 void pwm_print_hex_string(FILE* fp, unsigned char* data, int length);
 

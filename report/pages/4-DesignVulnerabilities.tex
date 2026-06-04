@@ -1,0 +1,82 @@
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  columns=fullflexible,
+  frame=single,
+  xleftmargin=0.5em,
+  xrightmargin=0.5em,
+  aboveskip=4pt,
+  belowskip=4pt,
+  keepspaces=true,
+  showstringspaces=false
+}
+
+\section{Design Vulnerabilities}
+
+\subsection{Admin position not verified on open}
+
+\textbf{Problem.} \texttt{pwm\_open} verifies the password only against whichever entry appears first in the file, without checking that this entry actually belongs to \texttt{admin}. An adversary with file write access can reorder entries, placing a regular user's entry first. On the next \texttt{open}, the program verifies the admin password against that user's hash, which fails with a mismatch. More critically, if the adversary replaces the first entry with one whose password they know, the file is accepted as valid and they gain full access.
+
+\textbf{Fix.} An explicit username check was added before password verification in \texttt{pwm\_open}:
+
+\begin{lstlisting}[language=C]
+if (count == 1) {
+    if (strcmp(user, PWM_ADMIN_USER) != 0) {
+        free(node);
+        r = PWM_FILE_CORRUPT;
+        pwm_error("First entry in file is not the admin user!");
+        break;
+    }
+    hash_t vhash;
+    pwm_hash_password(node->salt, user, password, vhash);
+    ...
+}
+\end{lstlisting}
+
+\noindent Opening a tampered file where \texttt{admin} is not first now returns \texttt{PWM\_FILE\_CORRUPT}.
+
+\subsection{Username not included in password hash}
+
+\textbf{Problem.} \texttt{pwm\_hash\_password} computed \texttt{MD5(salt\,$\|$\,password)} with no username in the input. Since the username in the file is plain text and not cryptographically bound to the hash, an adversary can copy any existing entry and change only the username field. The hash is equally valid for the new username, and any \texttt{check newuser <original\_password>} call succeeds.
+
+\textbf{Fix.} The username is now fed into the MD5 computation, and the function signature was updated:
+
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Old:}
+\begin{lstlisting}[language=C]
+pwm_res_t pwm_hash_password(
+    salt_t salt,
+    char* password,
+    hash_t checksum)
+\end{lstlisting}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{New:}
+\begin{lstlisting}[language=C]
+pwm_res_t pwm_hash_password(
+    salt_t salt,
+    char* user,
+    char* password,
+    hash_t checksum)
+\end{lstlisting}
+\end{minipage}
+
+\vspace{0.5em}
+\noindent The hash is now \texttt{MD5(salt\,$\|$\,username\,$\|$\,password)}, binding it to a specific username. All four call sites in \texttt{core.c} (\texttt{create\_node\_p}, \texttt{pwm\_open}, \texttt{pwm\_update}, \texttt{pwm\_match}) were updated. Password files saved before this fix are incompatible and must be regenerated.
+
+\subsection{No file integrity protection}
+
+\textbf{Problem.} Even with the two fixes above, an adversary with file write access can still tamper freely: add or delete entries, modify passwords, or corrupt the file arbitrarily. There is no mechanism to detect such changes.
+
+\textbf{Proposal and implementation.} An HMAC-MD5 integrity tag is computed over all \texttt{user:salt:hash} lines and appended as the last line of the file on every \texttt{save}:
+
+\begin{lstlisting}
+admin:3ead606e:984bda8db06459caaeaad1ccc931b519
+user1:a1b2c3d4:...
+mac:4853408607de9d35269a4eeb4367fb2a
+\end{lstlisting}
+
+On \texttt{open}, the tag is recomputed and compared; any mismatch or absent \texttt{mac:} line returns \texttt{PWM\_FILE\_CORRUPT}. The admin password is used as the HMAC key, so only someone who knows the admin password can produce a valid tag after modifying the file.
+
+The struct \texttt{\_pwm\_t} was extended with \texttt{char admin\_password[PWM\_MAX\_PASSWORD\_LEN + 1]} to make the key available at save time without the caller having to pass it again. \texttt{pwm\_free} zeroes this field before freeing. Password files saved before this fix have no \texttt{mac:} line and are rejected on \texttt{open}; they must be regenerated with \texttt{init} and \texttt{save}.
