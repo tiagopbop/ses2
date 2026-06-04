@@ -1,6 +1,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdarg.h>
+#include <stddef.h>
 #include "pwm.h"
 #include "md5.h"
 
@@ -34,13 +35,42 @@ int pwm_split_line
   return count; 
 }
 
-pwm_res_t pwm_hash_password(salt_t salt, char* password, hash_t checksum) {
+pwm_res_t pwm_hash_password(salt_t salt, char* user, char* password, hash_t checksum) {
   MD5_CTX ctx;
   MD5Init(&ctx);
   MD5Update(&ctx, salt, sizeof(salt_t));
+  MD5Update(&ctx, (unsigned char*) user, strlen(user));
   MD5Update(&ctx, (unsigned char*) password, strlen(password));
   MD5Final(checksum, &ctx);
   return PWM_OK;
+}
+
+void pwm_hmac_md5(const char* key, const unsigned char* data, size_t data_len, hash_t out) {
+  unsigned char k_pad[64] = {0};
+  size_t klen = strlen(key);
+  if (klen > 64) {
+    MD5_CTX kctx;
+    MD5Init(&kctx);
+    MD5Update(&kctx, (unsigned char*)key, (unsigned int)klen);
+    MD5Final(k_pad, &kctx);
+  } else {
+    memcpy(k_pad, key, klen);
+  }
+  unsigned char ipad[64], opad[64];
+  for (int i = 0; i < 64; i++) {
+    ipad[i] = k_pad[i] ^ 0x36;
+    opad[i] = k_pad[i] ^ 0x5c;
+  }
+  unsigned char inner[16];
+  MD5_CTX ctx;
+  MD5Init(&ctx);
+  MD5Update(&ctx, ipad, 64);
+  MD5Update(&ctx, (unsigned char*)data, (unsigned int)data_len);
+  MD5Final(inner, &ctx);
+  MD5Init(&ctx);
+  MD5Update(&ctx, opad, 64);
+  MD5Update(&ctx, inner, 16);
+  MD5Final(out, &ctx);
 }
 
 pwm_res_t pwm_generate_salt(salt_t salt) {

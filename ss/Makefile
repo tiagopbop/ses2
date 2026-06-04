@@ -2,7 +2,8 @@
 CC=gcc
 CFLAGS=-g -Wall -std=c11 \
        -D_XOPEN_SOURCE=500 -D_GNU_SOURCE \
-       -fno-asynchronous-unwind-tables
+       -fno-asynchronous-unwind-tables \
+       -I..
 
 LDFLAGS=-lbsd -fno-asynchronous-unwind-tables
 
@@ -32,7 +33,7 @@ else
   LDFLAGS += -pie 
 endif
 
-PWM_SRCS=../pwm.c ../commands.c ../core.c ../utils.c ../md5.c ../validation.c dump_stack.c
+PWM_SRCS=../pwm.c commands.c ../core.c ../utils.c ../md5.c ../validation.c dump_stack.c
 
 PROGRAMS=pwm sc_exec hello
 
@@ -43,6 +44,9 @@ pwm: $(PWM_SRCS)
 
 hello: hello.c dump_stack.c
 	$(CC) hello.c dump_stack.c $(CFLAGS) $(LDFLAGS) -o hello
+
+sc_exec: sc_exec.c
+	$(CC) sc_exec.c $(CFLAGS) $(LDFLAGS) -o sc_exec
 
 clean:
 	rm -f *.o $(PROGRAMS) 

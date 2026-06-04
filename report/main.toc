@@ -1,0 +1,17 @@
+\babel@toc {english}{}\relax 
+\contentsline {section}{\numberline {1}Unit Tests and Bug Fixes}{2}{}%
+\contentsline {subsection}{\numberline {1.1}Bugs in \texttt {pwm\_is\_valid\_user}}{2}{}%
+\contentsline {subsection}{\numberline {1.2}Bugs in \texttt {pwm\_is\_valid\_password}}{2}{}%
+\contentsline {subsection}{\numberline {1.3}Tests Added for 100\% Branch Coverage}{2}{}%
+\contentsline {section}{\numberline {2}Static Analysis Issues}{3}{}%
+\contentsline {section}{\numberline {3}Fuzzing}{4}{}%
+\contentsline {subsection}{\numberline {3.1}Vulnerability 1: Null pointer dereference in \texttt {list\_command}}{4}{}%
+\contentsline {subsection}{\numberline {3.2}Vulnerability 2: Memory leak in \texttt {pwm\_open} on password mismatch}{4}{}%
+\contentsline {section}{\numberline {4}Design Vulnerabilities}{5}{}%
+\contentsline {subsection}{\numberline {4.1}Admin position not verified on open}{5}{}%
+\contentsline {subsection}{\numberline {4.2}Username not included in password hash}{5}{}%
+\contentsline {subsection}{\numberline {4.3}No file integrity protection}{5}{}%
+\contentsline {section}{\numberline {5}Stack Smashing}{6}{}%
+\contentsline {subsection}{\numberline {5.1}Vulnerability 1: Buffer overflow via \texttt {gets}}{6}{}%
+\contentsline {subsection}{\numberline {5.2}Vulnerability 2: Format string information leak}{6}{}%
+\contentsline {subsection}{\numberline {5.3}Protection mechanisms}{7}{}%

@@ -1,0 +1,125 @@
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  columns=fullflexible,
+  frame=single,
+  xleftmargin=0.5em,
+  xrightmargin=0.5em,
+  aboveskip=4pt,
+  belowskip=4pt,
+  keepspaces=true,
+  showstringspaces=false
+}
+
+\section{Fuzzing}
+
+Fuzzing used \texttt{blab} (grammar-based input generation) and \texttt{radamsa} (mutation-based), both compiled in the \texttt{fuzzing/} directory. The \texttt{grammar.blab} file was extended beyond the original to include \texttt{update}, \texttt{check}, \texttt{delete}, \texttt{save}, and \texttt{open} commands, exercising more code paths and reaching approximately 91\% overall line coverage. The workflow was:
+
+\begin{lstlisting}
+cd fuzzing
+make                               # compile blab and radamsa
+./gblab.sh                         # generate 10 grammar-based inputs
+./gradamsa.sh inputs/blab*.txt     # mutate each with radamsa
+./fuzzpwm.sh inputs/*              # run pwm on all 20 inputs, detect crashes
+\end{lstlisting}
+
+\noindent The extended grammar covers the full command set of the application:
+
+\begin{lstlisting}
+command_sequence = help_command
+                   init_command
+                   add_command{5}
+                   update_command    % added
+                   check_command     % added
+                   delete_command    % added
+                   list_command
+                   save_command      % added
+                   open_command      % added
+                   list_command
+                   clear_command
+                   quit_command
+
+add_command    = "add "    user " " password "\n"
+update_command = "update " user " " password "\n"
+delete_command = "delete " user "\n"
+check_command  = "check "  user " " password "\n"
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \fbox{\rule{0pt}{4cm}\rule{0.85\textwidth}{0pt}}
+  \caption{\texttt{fuzzpwm.sh} run showing crash detection on the buggy build (before fixes)}
+  \label{fig:fuzzer_run}
+\end{figure}
+
+\subsection{Vulnerability 1: Null pointer dereference in \texttt{list\_command}}
+
+\textbf{Trigger:} calling \texttt{list} before \texttt{init}, or calling \texttt{list} after \texttt{clear}.
+
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Buggy:}
+\begin{lstlisting}[language=C]
+static pwm_res_t list_command(
+    PWM* pwm, int n, char** a) {
+  printf("In memory-contents "
+    "for '%s'\n", (*pwm)->file);
+  pwm_res_t r =
+    assert_state_and_args(
+      pwm, PWM_INIT_STATE, 0, n);
+  ...
+}
+\end{lstlisting}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Fixed:}
+\begin{lstlisting}[language=C]
+static pwm_res_t list_command(
+    PWM* pwm, int n, char** a) {
+  pwm_res_t r =
+    assert_state_and_args(
+      pwm, PWM_INIT_STATE, 0, n);
+  if (r == PWM_OK) {
+    printf("In memory-contents "
+      "for '%s'\n", (*pwm)->file);
+    ...
+  }
+  return r;
+}
+\end{lstlisting}
+\end{minipage}
+
+\vspace{0.3em}
+\noindent When \texttt{*pwm} is NULL (no file open, or after \texttt{clear}), \texttt{(*pwm)->file} dereferences a null pointer, causing SIGSEGV. The null check from \texttt{assert\_state\_and\_args} was called only after the dereference. Radamsa found this in 4 of the first 10 mutated inputs (blab1, blab4, blab5, blab9).
+
+\subsection{Vulnerability 2: Memory leak in \texttt{pwm\_open} on password mismatch}
+
+\textbf{Trigger:} \texttt{init passfile.txt Qses1920}, \texttt{save}, then \texttt{open passfile.txt WrongPass}.
+
+In \texttt{pwm\_open}, \texttt{create\_node} is called before the password is verified. If verification fails, the code breaks out of the loop and calls \texttt{pwm\_free}, but the newly created node was never linked into \texttt{(*pwm)->entries}, so it is never freed.
+
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Buggy:}
+\begin{lstlisting}[language=C]
+if (memcmp(node->hash, vhash,
+           sizeof(hash_t)) != 0) {
+    r = PWM_PASSWORD_MISMATCH;
+    break;
+}
+\end{lstlisting}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Fixed:}
+\begin{lstlisting}[language=C]
+if (memcmp(node->hash, vhash,
+           sizeof(hash_t)) != 0) {
+    free(node);
+    r = PWM_PASSWORD_MISMATCH;
+    break;
+}
+\end{lstlisting}
+\end{minipage}
+
+\vspace{0.3em}
+\noindent AddressSanitizer reported a 40-byte direct leak originating from \texttt{create\_node} on every password mismatch. Radamsa found this in 3 inputs (blab4, blab7, blab8). After both fixes, the fuzzer completed all 20 inputs with 0 crashes.

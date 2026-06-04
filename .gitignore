@@ -1,0 +1,36 @@
+# compiled objects and coverage
+#*.o
+#*.gcno
+#*.gcda
+#*.gcov
+#*.plist
+
+# executables
+#pwm
+#gtest/testuser
+#gtest/testpass
+#ss/pwm
+#ss/hello
+#ss/sc_exec
+
+# shellcode
+ss/sc_x86_64.bin
+ss/sc_x86_64.elf
+
+fuzzing artifacts
+fuzzing/blab
+fuzzing/radamsa
+fuzzing/inputs/
+fuzzing/outputs/
+fuzzing/coverage/
+
+# generated files
+#passfile.txt
+#fuzzing/password.txt
+leak-*
+crash-*
+
+# IDE
+.idea/
+
+# LaTeX build artifacts

@@ -1,0 +1,101 @@
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  columns=fullflexible,
+  frame=single,
+  xleftmargin=0.5em,
+  xrightmargin=0.5em,
+  aboveskip=4pt,
+  belowskip=4pt,
+  keepspaces=true,
+  showstringspaces=false
+}
+
+\section{Unit Tests and Bug Fixes}
+
+\texttt{validation.c} contains two validation functions: \texttt{pwm\_is\_valid\_user} and \texttt{pwm\_is\_valid\_password}. Nine bugs were identified by writing Google Test unit tests and achieving 100\% branch coverage.
+
+\subsection{Bugs in \texttt{pwm\_is\_valid\_user}}
+
+\textbf{Bug 1.} Off-by-one on maximum length (\texttt{line 12}). The condition \lstinline[language=C]{len < PWM_MAX_USER_ID_LEN} rejected usernames of exactly 10 characters (the maximum). Fixed to \lstinline[language=C]{len <= PWM_MAX_USER_ID_LEN}. Test \texttt{valid\_user} exposed this: \texttt{"ruiruiruir"} returned \texttt{PWM\_INVALID\_USER\_ID}.
+
+\vspace{0.3em}
+\textbf{Bug 2.} Loop skips the first character (\texttt{line 13}). The loop started at \texttt{i\,=\,1}, leaving index 0 unchecked. Fixed to \texttt{i\,=\,0}. Test \texttt{invalid\_char} exposed this: \texttt{"@rui"} returned \texttt{PWM\_OK} instead of \texttt{PWM\_INVALID\_USER\_ID}.
+
+\vspace{0.3em}
+\textbf{Bug 3.} Character check excludes \texttt{'z'} (\texttt{line 15}). The condition \lstinline[language=C]{c >= 'z'} treated the letter \texttt{z} as invalid. Fixed to \lstinline[language=C]{c > 'z'}. Test \texttt{letter\_z\_valid} exposed this.
+
+\subsection{Bugs in \texttt{pwm\_is\_valid\_password}}
+
+\textbf{Bug 4.} Off-by-one on both length bounds (\texttt{lines 39--40}). \lstinline[language=C]{len <= MIN || len >= MAX} rejected passwords at exactly 6 or 12 characters. Fixed to \lstinline[language=C]{len < MIN || len > MAX}. Tests \texttt{valid\_pass\_length6} and \texttt{valid\_pass\_length12} exposed this.
+
+\vspace{0.3em}
+\textbf{Bug 5.} Blacklist loop starts at index 1 (\texttt{line 45}). The first blacklist entry \texttt{"123"} was never checked. Fixed to \texttt{i\,=\,0}. Test \texttt{blacklisted\_pass1} exposed this: \texttt{"A123zad!"} returned \texttt{PWM\_OK}.
+
+\vspace{0.3em}
+\textbf{Bug 6.} Loop reads past end of string (\texttt{line 53}). Using \lstinline[language=C]{i <= len} caused the loop to process the null terminator \texttt{'\textbackslash 0'}. This is undefined behaviour and is detected by AddressSanitizer. Fixed to \lstinline[language=C]{i < len}.
+
+\vspace{0.3em}
+\textbf{Bug 7.} Digit check uses \texttt{||} instead of \texttt{\&\&} (\texttt{lines 63--64}). The condition \lstinline[language=C]{c >= '0' || c <= '9'} matched almost every character (any character with ASCII $\leq$ 57 passes), completely bypassing the punctuation counter \texttt{p}. Fixed to \lstinline[language=C]{c >= '0' && c <= '9'}. Test \texttt{invvalid\_pass\_with\_two\_punct} exposed this.
+
+\vspace{0.3em}
+\textbf{Bug 8.} Punctuation logic is inverted (\texttt{line 71}). The condition returned \texttt{PWM\_INVALID\_PASSWORD} on the \emph{first} punctuation found and recorded the count only when already nonzero, which can never happen on a first encounter.
+
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Buggy:}
+\begin{lstlisting}[language=C]
+if (p == 0) {
+    return PWM_INVALID_PASSWORD;
+} else {
+    p = 1;
+}
+\end{lstlisting}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\textbf{Fixed:}
+\begin{lstlisting}[language=C]
+if (p == 1) {
+    return PWM_INVALID_PASSWORD;
+} else {
+    p = 1;
+}
+\end{lstlisting}
+\end{minipage}
+
+\vspace{0.3em}
+\textbf{Bug 9.} Unknown character returns \texttt{PWM\_OK} (\texttt{line 78}). The \texttt{else} branch for characters not matching any category incorrectly returned success. Fixed to return \texttt{PWM\_INVALID\_PASSWORD}. Test \texttt{invalid\_char\_in\_password} exposed this using \texttt{'\#'}.
+
+\subsection{Tests Added for 100\% Branch Coverage}
+
+Beyond the four provided tests per file, the following were added.
+
+\begin{sloppypar}
+\begin{itemize}
+\item \textbf{testuser.cpp} (9 added): \texttt{min\_length\_valid}, \texttt{max\_length\_valid},
+  \texttt{too\_long}, \texttt{invalid\_char\_digit}, \texttt{invalid\_char\_uppercase},
+  \texttt{invalid\_char\_in\_middle}, \texttt{letter\_z\_valid}, \texttt{all\_z\_valid},
+  \texttt{invalid\_char\_above\_z}. The last uses \texttt{'\{'\,} (ASCII 123), which satisfies
+  \lstinline[language=C]{c >= 'a'} but not \lstinline[language=C]{c <= 'z'}, covering a branch
+  none of the other tests reached.
+
+\item \textbf{testpass.cpp} (14 added): boundary (\texttt{valid\_pass\_length12},
+  \texttt{too\_long\_13}); character class (\texttt{no\_lowercase}, \texttt{no\_uppercase},
+  \texttt{no\_digit}, \texttt{invalid\_char\_in\_password}, \texttt{invalid\_char\_above\_z});
+  punctuation (\texttt{valid\_with\_one\_punct}, \texttt{valid\_with\_each\_punct\_type});
+  blacklist (\texttt{blacklisted\_321}, \texttt{blacklisted\_abc}, \texttt{blacklisted\_pass\_word},
+  \texttt{blacklisted\_case\_insensitive}); \texttt{fully\_valid\_password}.
+  \texttt{invalid\_char\_above\_z} also covers the false branch of
+  \lstinline[language=C]{c <= 'Z'}, since \texttt{'\{'\,} (123) is above \texttt{'Z'} (90).
+\end{itemize}
+\end{sloppypar}
+
+\vspace{0.3em}
+\noindent\textbf{Test run.} Running \texttt{make} inside \texttt{gtest/} compiles both suites and prints gcov coverage. All 30 tests pass and \texttt{validation.c} reaches 100\% on every gcov metric (see Figure~\ref{fig:test_output}).
+
+\begin{figure}[H]
+  \centering
+  \fbox{\rule{0pt}{5cm}\rule{0.85\textwidth}{0pt}}
+  \caption{Google Test output: all 30 tests passing with 100\% line and branch coverage}
+  \label{fig:test_output}
+\end{figure}
